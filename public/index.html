@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="card">
+    <h1>User Management</h1>
+
+    <form id="userForm">
+      <input type="text" id="name" placeholder="Enter name" required />
+      <input type="email" id="email" placeholder="Enter email" required />
+      <button type="submit">Add User</button>
+    </form>
+
+    <div class="labels">
+      <span>ID</span>
+      <span>Name</span>
+      <span>Email</span>
+    </div>
+
+    <table id="userTable">
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    const userForm = document.getElementById("userForm");
+    const userTableBody = document.querySelector("#userTable tbody");
+
+    // Fetch and display all users
+    async function loadUsers() {
+      const res = await fetch("/users");
+      const users = await res.json();
+
+      userTableBody.innerHTML = "";
+
+      if (users.length === 0) {
+        userTableBody.innerHTML =
+          '<tr><td colspan="3" class="empty-message">No users yet</td></tr>';
+        return;
+      }
+
+      users.forEach(user => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${user.id}</td>
+          <td>${user.name}</td>
+          <td>${user.email}</td>
+        `;
+        userTableBody.appendChild(row);
+      });
+    }
+
+    // Add new user
+    userForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      if (!name || !email) return alert("Please fill all fields");
+
+      const res = await fetch("/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email }),
+      });
+
+      if (res.ok) {
+        userForm.reset();
+        loadUsers();
+      } else {
+        alert("Error adding user");
+      }
+    });
+
+    // Auto-refresh users on page load
+    window.addEventListener("load", loadUsers);
+
+    // Optional: refresh every 5 seconds to reflect Postman updates
+    setInterval(loadUsers, 5000);
+  </script>
+</body>
+</html>
